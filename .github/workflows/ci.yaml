@@ -1,0 +1,55 @@
+name: backend_ci
+on: 
+  push: 
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code 
+        uses: actions/checkout@v4
+      - name: setup node environment
+        uses: actions/setup-node@v4
+        with: 
+          node-version: '22'
+        
+      - name: install and test
+        run: | 
+          npm i 
+          npm test
+  docker_build: 
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code for docker docker_build
+        uses: actions/checkout@v4
+      - name: Docker build
+        run: docker compose build 
+      - name: docker container start
+        run: docker compose up -d --no-build 
+      - name: check the application 
+        run:  curl -f https://localhost:3000/health
+      - name: show logs on failure 
+        if: failure()
+        run: docker compose logs backend
+      - name: show success message 
+        run: echo "successfull" 
+
+  dockerhub_push: 
+    needs: [test, docker_build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: login to docker hub 
+        uses: docker/login-action@v3
+        with:
+          username: ${{secrets.DOCKERHUB_USERNAME}}
+          password: ${{secrets.DOCKERHUB_TOKEN}}
+      - name: push to docker hub
+        run: | 
+          docker compose push   
+
+
