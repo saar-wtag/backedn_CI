@@ -31,7 +31,7 @@ jobs:
       - name: docker container start
         run: docker compose up -d --no-build 
       - name: check the application 
-        run:  curl -f http://localhost:3000/health
+        run:  curl -fv http://localhost:3000/health
       - name: show logs on failure 
         if: failure()
         run: docker compose logs backend
